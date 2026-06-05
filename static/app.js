@@ -9,6 +9,7 @@ const STATUSES = statusPayload
 
 const API_BASE =
   window.location.port && window.location.port !== "5000" ? "http://127.0.0.1:5000" : "";
+const IS_STATIC_DEPLOY = window.location.hostname.endsWith("github.io");
 
 const COLUMN_ORDER_STORAGE_KEY = "atecHomepage.columnOrder.v2";
 const CLICK_COUNT_STORAGE_KEY = "atecHomepage.clickCount.v2";
@@ -168,6 +169,19 @@ function buildQuery(status, page) {
 }
 
 async function loadStats() {
+  if (IS_STATIC_DEPLOY) {
+    document.getElementById("totalStat").textContent = "0";
+    document.getElementById("companyStat").textContent = "0";
+    document.getElementById("boardStat").textContent = "0";
+    document.getElementById("supportStat").textContent = "0";
+    updateInteractionProgress();
+
+    for (const item of STATUSES) {
+      renderCover(item.status, null);
+    }
+    return;
+  }
+
   const data = await fetchJson("/api/stats");
   const counts = data.counts;
 
@@ -230,6 +244,18 @@ function renderCover(status, image) {
 }
 
 async function loadColumn(status, reset = false) {
+  if (IS_STATIC_DEPLOY) {
+    const column = state.columns[status];
+    if (reset) {
+      column.page = 1;
+      column.loaded = 0;
+      column.total = 0;
+      column.ids = [];
+    }
+    document.getElementById(`list-${status}`).innerHTML = renderSectionPreset(status);
+    return;
+  }
+
   if (state.loading[status]) {
     return;
   }
