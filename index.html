@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ATEC 미래형 홈페이지 시스템 v2</title>
+  <link rel="stylesheet" href="../static/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <img class="hero-image" src="../KakaoTalk_20241007_152634342.jpg" alt="메인 이미지">
+    <div>
+      <p class="eyebrow">Lightroom + Trello style homepage</p>
+      <h1>ATEC 미래형 홈페이지 시스템 v2</h1>
+      <p>㈜에이텍의 자동화 플랫폼 이미지를 회사 소개 · 게시판 · 고객센터 섹션으로 관리합니다.</p>
+    </div>
+    <div class="top-actions">
+      <button id="syncButton" class="primary">폴더 스캔 / DB 업데이트</button>
+      <button id="aiReadyButton">선택 이미지 AI JSON 저장</button>
+      <a class="source-link" href="https://www.atec.kr/atec/main/main.html" target="_blank" rel="noreferrer">ATEC 원본 사이트</a>
+    </div>
+  </header>
+
+  <section class="stats-panel">
+    <div class="stats-grid">
+      <div>
+        <span class="stat-label">전체</span>
+        <strong id="totalStat">0</strong>
+      </div>
+      <div>
+        <span class="stat-label">회사 소개</span>
+        <strong id="companyStat">0</strong>
+      </div>
+      <div>
+        <span class="stat-label">게시판</span>
+        <strong id="boardStat">0</strong>
+      </div>
+      <div>
+        <span class="stat-label">고객센터</span>
+        <strong id="supportStat">0</strong>
+      </div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-meta">
+        <span>사용자 클릭 진행률 <small id="clickCountText">0 / 100</small></span>
+        <strong id="progressText">0%</strong>
+      </div>
+      <div class="progress-track">
+        <div id="progressBar" class="progress-bar"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="controlbar">
+    <input id="searchInput" type="search" placeholder="파일명, 태그, 프롬프트, 메모 검색">
+    <label class="checkline">
+      <input id="favoriteOnly" type="checkbox">
+      즐겨찾기만
+    </label>
+    <label class="slider-label">
+      썸네일
+      <input id="thumbSizeSlider" type="range" min="100" max="400" value="180">
+      <span id="thumbSizeText">180px</span>
+    </label>
+    <button id="searchButton">검색</button>
+    <button id="resetButton">초기화</button>
+    <button id="deleteSelectedButton" class="danger">선택 삭제</button>
+    <span class="selected-pill">선택 <strong id="selectedCount">0</strong>개</span>
+    <span id="statusBox" class="status">준비 완료</span>
+  </section>
+
+  <main class="kanban-board">
+    <section class="kanban-column" data-status="company" data-link-url="https://www.atec.kr/atec/company/about_us.html" draggable="true">
+      <header class="column-header">
+        <div>
+          <h2>회사 소개</h2>
+          <p>클릭: ATEC 회사소개 이동 · 드래그: 섹션 위치 변경</p>
+        </div>
+      </header>
+
+      <div class="cover-slot" id="cover-company">
+        <div class="cover-empty">대표 이미지 없음</div>
+      </div>
+
+      <div class="drop-zone" data-status="company">
+        <div class="image-list" id="list-company"></div>
+        <div class="sentinel" data-status="company">더 불러오기</div>
+      </div>
+    </section>
+
+    <section class="kanban-column" data-status="board" data-link-url="https://www.atec.kr/atec/pr/news.html" draggable="true">
+      <header class="column-header">
+        <div>
+          <h2>게시판</h2>
+          <p>클릭: ATEC 게시판 이동 · 드래그: 섹션 위치 변경</p>
+        </div>
+      </header>
+
+      <div class="cover-slot" id="cover-board">
+        <div class="cover-empty">대표 이미지 없음</div>
+      </div>
+
+      <div class="drop-zone" data-status="board">
+        <div class="image-list" id="list-board"></div>
+        <div class="sentinel" data-status="board">더 불러오기</div>
+      </div>
+    </section>
+
+    <section class="kanban-column" data-status="support" data-link-url="https://www.atec.kr/atec/cs/inquiry.html" draggable="true">
+      <header class="column-header">
+        <div>
+          <h2>고객센터</h2>
+          <p>클릭: ATEC 고객센터 이동 · 드래그: 섹션 위치 변경</p>
+        </div>
+      </header>
+
+      <div class="cover-slot" id="cover-support">
+        <div class="cover-empty">대표 이미지 없음</div>
+      </div>
+
+      <div class="drop-zone" data-status="support">
+        <div class="image-list" id="list-support"></div>
+        <div class="sentinel" data-status="support">더 불러오기</div>
+      </div>
+    </section>
+  </main>
+
+  <aside id="detailDrawer" class="detail-drawer hidden">
+    <div class="drawer-header">
+      <div>
+        <p class="eyebrow">Image info</p>
+        <h2>이미지 정보</h2>
+      </div>
+      <button id="closeDetailButton">닫기</button>
+    </div>
+    <img id="detailPreview" alt="선택 이미지 미리보기">
+    <p id="detailFilename" class="filename"></p>
+    <dl class="detail-meta-grid">
+      <div>
+        <dt>경로</dt>
+        <dd id="detailPath">-</dd>
+      </div>
+      <div>
+        <dt>폴더</dt>
+        <dd id="detailFolder">-</dd>
+      </div>
+      <div>
+        <dt>상태</dt>
+        <dd id="detailStatus">-</dd>
+      </div>
+      <div>
+        <dt>해상도</dt>
+        <dd id="detailResolution">-</dd>
+      </div>
+      <div>
+        <dt>즐겨찾기</dt>
+        <dd id="detailFavorite">-</dd>
+      </div>
+      <div>
+        <dt>생성일</dt>
+        <dd id="detailCreatedAt">-</dd>
+      </div>
+    </dl>
+
+    <label for="tagsInput">태그</label>
+    <input id="tagsInput" type="text" placeholder="예: portrait, dress, lighting">
+
+    <label for="promptInput">프롬프트</label>
+    <textarea id="promptInput" rows="7" placeholder="AI 작업 프롬프트를 입력하세요."></textarea>
+
+    <label for="memoInput">메모</label>
+    <textarea id="memoInput" rows="5" placeholder="작업 메모를 입력하세요."></textarea>
+
+    <button id="saveMetaButton" class="primary">정보 저장</button>
+  </aside>
+
+  <div id="viewer" class="viewer hidden">
+    <div class="viewer-toolbar">
+      <span>휠: 확대/축소 · 드래그: 이동 · ESC: 닫기</span>
+      <button id="closeViewer">닫기</button>
+    </div>
+    <img id="viewerImage" alt="확대 이미지">
+  </div>
+
+  <script id="kanbanStatuses" type="application/json">
+    [
+      {"status": "company", "label": "회사 소개", "folder_name": "회사소개"},
+      {"status": "board", "label": "게시판", "folder_name": "게시판"},
+      {"status": "support", "label": "고객센터", "folder_name": "고객센터"}
+    ]
+  </script>
+  <script src="../static/app.js"></script>
+</body>
+</html>
